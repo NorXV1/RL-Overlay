@@ -365,5 +365,14 @@
     "notes_en": [
       "Camera room: new \"👁 Watch the cameras\" button — the control view opens in your browser and shows every player camera live, without sending yours. Logged in to the website with your account, you can also do it from the players' link (\"Watch the cameras without mine\"). Only you can access the control view"
     ]
+  },
+  "2.0.5": {
+    "date": "2026-11-30",
+    "notes": [
+      "Correction : sur l'écran de timeout, la case du chrono ne change plus de largeur à chaque seconde (elle « bougeait » sur plusieurs thèmes) — sa taille est fixée dès l'ouverture de l'écran, sur tous les thèmes, y compris ceux du site"
+    ],
+    "notes_en": [
+      "Fix: on the timeout screen, the timer box no longer changes width every second (it \"moved\" on several themes) — its size is set as soon as the screen opens, on every theme, including the ones from the website"
+    ]
   }
 }

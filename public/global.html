@@ -1704,7 +1704,7 @@ function setLeagueLabel(text) {
   const el = document.getElementById('league-label');
   if (!el) return;
   const t = String(text || '');
-  _setText(el, (currentTheme === 'rlcs2026' && t.length > 52) ? t.slice(0, 51) + '…' : t);
+  _setText(el, (themeIs('rlcs2026') && t.length > 52) ? t.slice(0, 51) + '…' : t);
 }
 
 /* Vidéo de fond de l'écran de fin : thèmes (ou thèmes dont hérite un import/
@@ -2110,7 +2110,7 @@ function _measureTloWidths() {
     };
     _tloW = Math.max(mk(b.textContent), mk(o.textContent)) + 6;
 
-    if (b.style.display !== 'flex' && document.body.dataset.theme === 'rlcs2026') {
+    if (b.style.display !== 'flex' && themeIs('rlcs2026')) {   // aussi les thèmes basés sur le RLCS 2026 (meta.json basedOn)
       const tb = document.getElementById('top-bar');
       if (tb) {
         /* Mesurer le scoreboard (pas le top-bar) : le league-label peut être plus large
@@ -2138,7 +2138,7 @@ function setScoreboardExpanded(expanded) {
   const o = document.getElementById('tlo-name-orange');
   if (!b || !o) return;
   clearTimeout(_tloHideT);
-  const isRlcs = document.body.dataset.theme === 'rlcs2026';
+  const isRlcs = themeIs('rlcs2026');   // RLCS 2026 et thèmes basés dessus (ex. SnirV2) : bandeau des noms qui s'ouvre
   // Thèmes non-rlcs2026 : ne jamais manipuler les tlo-names (causerait un élargissement du scoreboard)
   if (!isRlcs) { b.style.display = 'none'; o.style.display = 'none'; return; }
   const topBar = isRlcs ? document.getElementById('top-bar') : null;
@@ -2618,7 +2618,26 @@ function showTimeoutScreen(team, remaining, duration, cfg, preview) {
   if (fresh) { tosFill(team); el.classList.remove('hide'); void el.offsetWidth; el.classList.add('show'); }
   if (!_tos.tick) _tos.tick = setInterval(tosTick, 100);
   tosTick();
+  if (fresh) { tosLockTimerWidth(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(tosLockTimerWidth); }
   if (fresh && !preview) tosMusicStart(cfg, duration * 1000 - remaining);
+}
+/* Chrono du timeout à largeur fixe : la plupart des polices de thème n'ont pas de chiffres de même largeur,
+   donc la case (fond blanc de beaucoup de thèmes) s'élargissait et se rétrécissait à chaque seconde.
+   On mesure, dans la police et le style du thème, le temps le plus large possible (même nombre de chiffres
+   que la durée du timeout) et on fixe la case à cette largeur, texte centré. */
+function tosLockTimerWidth() {
+  const t = document.getElementById('tos-timer');
+  if (!t || !_tos.on) return;
+  const shown = t.textContent;
+  t.style.minWidth = ''; t.style.boxSizing = 'border-box'; t.style.textAlign = 'center';
+  const sample = _toClock(Math.max(1, Math.round(_tos.dur)));   // ex. « 2:00 » : même format que pendant tout le timeout
+  let max = 0;
+  for (const d of '0123456789') {
+    t.textContent = sample.replace(/\d/g, d);
+    max = Math.max(max, t.getBoundingClientRect().width);
+  }
+  t.textContent = shown;
+  if (max > 0) t.style.minWidth = Math.ceil(max) + 'px';
 }
 function tosTick() {
   const rem = Math.max(0, _tos.end - Date.now());
@@ -3710,7 +3729,7 @@ function buildEndScreen({ winner, teams, series, players }) {
   if (winsEl) winsEl.textContent = '';
 
   // ── Overrides RLCS 2026 (série uniquement si un BO est défini) ──
-  if (document.body.dataset.theme === 'rlcs2026' && series?.bestOf) {
+  if (themeIs('rlcs2026') && series?.bestOf) {
     const gameNum = (series?.blue ?? 0) + (series?.orange ?? 0);
     if (vsEl) vsEl.textContent = `GAME ${gameNum}  ·  BO${series?.bestOf ?? 7}`;
     if (winsEl) {
