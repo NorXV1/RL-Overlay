@@ -1,6 +1,6 @@
 {
   "name": "rl-overlay",
-  "version": "2.0.6",
+  "version": "2.0.7",
   "description": "Rocket League RLCS-style broadcast overlay",
   "main": "electron/main.js",
   "scripts": {
