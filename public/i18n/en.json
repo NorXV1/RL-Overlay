@@ -1757,5 +1757,7 @@
   "// ── Salle caméras : régie (panneau) ──": "",
   "👁 Voir les caméras": "👁 Watch the cameras",
   "Voir les caméras": "Watch the cameras",
-  "Ouvre la régie dans ton navigateur : toutes les caméras des joueurs, sans envoyer la tienne": "Opens the control view in your browser: every player camera, without sending yours"
+  "Ouvre la régie dans ton navigateur : toutes les caméras des joueurs, sans envoyer la tienne": "Opens the control view in your browser: every player camera, without sending yours",
+  "// ── Médias : vignette cliquable ──": "",
+  "Agrandir": "Enlarge"
 }

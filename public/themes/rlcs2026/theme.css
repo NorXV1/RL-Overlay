@@ -240,35 +240,67 @@
 [data-theme="rlcs2026"] .player-row.spectating .pr-boost-bar  { background: #000 !important; }
 [data-theme="rlcs2026"] .player-row.spectating .pr-boost-fill { background: #fff !important; }
 
-/* Événements : la ligne se remplit de couleur d'équipe côté terrain, gros pictos blancs.
-   Animation sur max-width (pas de transform) pour que les pictos se fondent dans le
-   dégradé (mix-blend-mode) : le contour prend la couleur d'équipe, comme l'original. */
+/* ── Événements, comme le broadcast des Worlds 2025 : toute la ligne passe en dégradé, du sombre côté pseudo
+   à la couleur d'équipe pleine côté terrain (le chiffre de la ligne est recouvert), et la zone DÉPASSE de la
+   sidebar vers le terrain ; le picto blanc est dans la partie qui dépasse. Mouvement du thème TXR : la zone se
+   déploie depuis le début de la ligne et s'agrandit de 50 px à chaque événement (poids --pr-u posé par l'app),
+   l'icône glissant de la ligne vers le terrain, puis tout se replie quand l'événement expire. ── */
 [data-theme="rlcs2026"] #sidebar-blue   .pr-icons,
 [data-theme="rlcs2026"] #sidebar-orange .pr-icons {
-  left: 0; right: 0; height: 38px;
-  gap: 0; padding: 0 6px; overflow: hidden;
-  align-items: center;
+  top: 0; height: 38px;
+  width: calc(var(--pr-u, 0) * 50px + min(var(--pr-u, 0), 1) * 307px);
+  max-width: 507px;
+  gap: 0; padding: 0; overflow: hidden;
+  align-items: center; justify-content: flex-start;
+  transition: width .4s cubic-bezier(.4,0,.2,1);
 }
-[data-theme="rlcs2026"] #sidebar-blue   .pr-icons { flex-direction: row-reverse; justify-content: flex-start; }
-[data-theme="rlcs2026"] #sidebar-orange .pr-icons { flex-direction: row;         justify-content: flex-start; }
-[data-theme="rlcs2026"] .row-wrap.blue   .pr-icons:not(:empty) { background: linear-gradient(to left,  var(--blue) 0%, var(--blue) 18%, rgba(33,175,215,.55) 42%, rgba(33,175,215,0) 62%); }
-[data-theme="rlcs2026"] .row-wrap.orange .pr-icons:not(:empty) { background: linear-gradient(to right, var(--orange) 0%, var(--orange) 18%, rgba(253,92,0,.55) 42%, rgba(253,92,0,0) 62%); }
-[data-theme="rlcs2026"] .pr-icon {
-  width: 44px; height: 38px; flex-shrink: 0;
-  background: transparent !important; opacity: 1 !important;
-  overflow: hidden;
-  animation: rcEvt 5s both;
+/* entretoise = la ligne entière (307 px) : les icônes commencent au bord de la sidebar */
+[data-theme="rlcs2026"] .pr-icons::before { content: ''; flex: 0 0 307px; height: 100%; }
+[data-theme="rlcs2026"] #sidebar-blue .pr-icons {
+  left: 0; right: auto; flex-direction: row;
+  background: linear-gradient(to right, rgba(33,175,215,0) 0, rgba(33,175,215,.3) 123px, var(--blue) 264px, var(--blue) 100%);
 }
+/* orange : symétrique, la zone dépasse vers la gauche */
+[data-theme="rlcs2026"] #sidebar-orange .pr-icons {
+  right: 0; left: auto; flex-direction: row-reverse;
+  background: linear-gradient(to left, rgba(253,92,0,0) 0, rgba(253,92,0,.3) 123px, var(--orange) 264px, var(--orange) 100%);
+}
+/* cellule d'un événement (50 px, hors de la sidebar) : s'ouvre au bout de la zone pendant que l'icône glisse */
+[data-theme="rlcs2026"] .row-wrap.blue   .pr-icon,
+[data-theme="rlcs2026"] .row-wrap.orange .pr-icon {
+  --nw: 50px;
+  width: var(--nw); height: 38px; flex: 0 0 auto; overflow: hidden;
+  background: transparent !important; opacity: 1 !important; border-radius: 0;
+  animation: rc26Notif 5s linear both;
+}
+/* pictos (PNG à larges marges) agrandis à 68 px et rognés par la cellule, en blanc */
 [data-theme="rlcs2026"] .pr-icon img {
-  width: 78px; height: 78px; max-width: none; flex-shrink: 0;
-  object-fit: contain; filter: none; mix-blend-mode: screen;
+  width: 68px; height: 68px; max-width: none; flex-shrink: 0;
+  object-fit: contain; filter: brightness(0) invert(1); mix-blend-mode: normal;
+  animation: rc26NotifImg 5s linear both;
 }
-@keyframes rcEvt {
-  0%   { max-width: 0;    }
-  8%   { max-width: 44px; }
-  92%  { max-width: 44px; }
-  100% { max-width: 0;    }
+/* sens du glissement : de la ligne vers le terrain */
+[data-theme="rlcs2026"] #sidebar-blue   .pr-icon img { --dx: -58px; }
+[data-theme="rlcs2026"] #sidebar-orange .pr-icon img { --dx: 58px; }
+/* 0–8 % (0,4 s) entrée · maintien · 92–100 % sortie — 5 s = retrait par l'app (le poids part à 4,6 s) */
+@keyframes rc26Notif {
+  0%   { width: 0;         opacity: 0; animation-timing-function: cubic-bezier(.22,1,.36,1); }
+  8%   { width: var(--nw); opacity: 1; }
+  92%  { width: var(--nw); opacity: 1; animation-timing-function: cubic-bezier(.4,0,.2,1); }
+  100% { width: 0;         opacity: 0; }
 }
+@keyframes rc26NotifImg {
+  0%   { transform: translateX(var(--dx, 0px)); animation-timing-function: cubic-bezier(.22,1,.36,1); }
+  8%   { transform: none; }
+  100% { transform: none; }
+}
+/* démolition : la zone de la ligne de la victime repasse sur la ligne seule (la bannière la recouvre) */
+[data-theme="rlcs2026"] .pr-icons[data-pr-demo]::before { display: none; }
+/* la zone de la victime repasse sur toute la ligne avec le dégradé d'origine ; la bannière se déroule par-dessus */
+[data-theme="rlcs2026"] #sidebar-blue   .pr-icons[data-pr-demo],
+[data-theme="rlcs2026"] #sidebar-orange .pr-icons[data-pr-demo] { left: 0; right: 0; width: auto; max-width: none; transition: none; }
+[data-theme="rlcs2026"] .row-wrap.blue   .pr-icons[data-pr-demo] { background: linear-gradient(to left,  var(--blue) 0%, var(--blue) 18%, rgba(33,175,215,.55) 42%, rgba(33,175,215,0) 62%); }
+[data-theme="rlcs2026"] .row-wrap.orange .pr-icons[data-pr-demo] { background: linear-gradient(to right, var(--orange) 0%, var(--orange) 18%, rgba(253,92,0,.55) 42%, rgba(253,92,0,0) 62%); }
 /* Bannière démolition sur la ligne de la victime (dimensions du thème TXR) :
    toute la ligne, [démolisseur] grosse bombe [victime], couleur de l'équipe du démolisseur
    d'un côté et de la victime de l'autre. Entrée : la bannière se déroule depuis le côté

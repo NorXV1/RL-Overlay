@@ -374,5 +374,18 @@
     "notes_en": [
       "Fix: on the timeout screen, the timer box no longer changes width every second (it \"moved\" on several themes) — its size is set as soon as the screen opens, on every theme, including the ones from the website"
     ]
+  },
+  "2.0.6": {
+    "date": "2026-12-04",
+    "notes": [
+      "Images & vidéos : chaque fichier a maintenant sa vignette (l'image, ou la 1re image de la vidéo) devant son nom, aussi dans les groupes de sponsors. Clique sur une vignette pour l'afficher en grand",
+      "Thème RLCS 2025 : textes plus gros, comme le broadcast des Worlds 2025 — nom de la compétition, noms d'équipe, chrono, « GAME X | BEST OF X », pseudos de la sidebar et stat bar (libellés bien lisibles)",
+      "Thèmes RLCS 2025 et RLCS 2026 : nouvelles notifs d'événements comme aux Worlds 2025 — la ligne du joueur passe en dégradé de la couleur de son équipe et dépasse de la sidebar avec le picto (but, arrêt, tir, passe, démo)"
+    ],
+    "notes_en": [
+      "Images & videos: every file now has its thumbnail (the picture, or the first frame of the video) in front of its name, in sponsor groups too. Click a thumbnail to see it full size",
+      "RLCS 2025 theme: bigger text, like the 2025 Worlds broadcast — competition name, team names, clock, \"GAME X | BEST OF X\", sidebar player names and stat bar (labels easy to read)",
+      "RLCS 2025 and RLCS 2026 themes: new event notifications like at the 2025 Worlds — the player's row turns into a gradient of their team colour and sticks out of the sidebar with the icon (goal, save, shot, assist, demo)"
+    ]
   }
 }

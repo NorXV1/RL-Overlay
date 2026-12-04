@@ -631,6 +631,21 @@ input:checked + .slider:before { transform:translateX(18px); }
 .utils-item span { font-size:11px; font-weight:600; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; letter-spacing:.5px; }
 .utils-del { background:#8a1c1c; color:#fff; border:none; border-radius: var(--radius-xs); padding:3px 8px; font-size:9px; font-weight:800; font-family:inherit; letter-spacing:1px; text-transform:uppercase; cursor:pointer; transition: filter var(--dur) var(--ease); }
 .utils-del:hover { filter:brightness(1.2); }
+/* vignette d'un média (l'image, ou la 1re image de la vidéo) devant son nom ; clic = agrandir.
+   Damier derrière : on voit la transparence des logos PNG. */
+.ut-thumb { flex:0 0 auto; width:64px; height:40px; padding:0; position:relative; overflow:hidden; cursor:zoom-in;
+  display:flex; align-items:center; justify-content:center; border:1px solid var(--border); border-radius: var(--radius-xs);
+  background: repeating-conic-gradient(#1a2230 0 25%, #10161f 0 50%) 0 0 / 10px 10px; transition: border-color var(--dur) var(--ease); }
+.ut-thumb:hover { border-color:#3d7bff; }
+.ut-thumb img, .ut-thumb video { width:100%; height:100%; object-fit:contain; display:block; pointer-events:none; }
+.ut-thumb i { position:absolute; right:3px; bottom:2px; font-style:normal; font-size:9px; line-height:1; color:#fff; text-shadow:0 1px 3px #000; pointer-events:none; }
+.mg-file .ut-thumb { width:40px; height:25px; }
+#ut-zoom { position:fixed; inset:0; z-index:10000; display:none; flex-direction:column; align-items:center; justify-content:center; gap:10px;
+  padding:36px; background:rgba(3,6,12,.86); cursor:zoom-out; }
+#ut-zoom.show { display:flex; }
+#ut-zoom img, #ut-zoom video { max-width:100%; max-height:calc(100% - 30px); object-fit:contain; border-radius:6px; box-shadow:0 12px 40px rgba(0,0,0,.6);
+  background: repeating-conic-gradient(#1a2230 0 25%, #10161f 0 50%) 0 0 / 16px 16px; }
+#ut-zoom .ut-zoom-name { color:#fff; font-size:12px; font-weight:600; letter-spacing:.3px; opacity:.85; }
 /* ── Groupes de médias (sponsors) ── */
 .mg-group { border:1px solid var(--border); border-radius: var(--radius-sm); background:var(--subtle); margin-bottom:6px; overflow:hidden; }
 .mg-group.active { border-color:#3d7bff; box-shadow:0 0 0 1px rgba(61,123,255,.35) inset; }
@@ -3537,9 +3552,9 @@ function renderMediaGroups(p) {
     const inG = g.files.filter(f => _mg.files.some(x => x.name === f)), others = _mg.files.filter(f => !g.files.includes(f.name));
     const icon = name => (_mg.files.find(x => x.name === name) || {}).type === 'video' ? '🎬' : '🖼';
     const files = !open ? '' : `<div class="mg-files">${
-      inG.map((f, i) => `<div class="mg-file"><label><input type="checkbox" checked onchange="toggleMediaInGroup('${g.id}',${JSON.stringify(f).replace(/"/g, '&quot;')},false)"><span>${icon(f)} ${mgEsc(f)}</span></label>
+      inG.map((f, i) => `<div class="mg-file">${utThumb(_mg.files.find(x => x.name === f)) || icon(f)}<label><input type="checkbox" checked onchange="toggleMediaInGroup('${g.id}',${JSON.stringify(f).replace(/"/g, '&quot;')},false)"><span>${mgEsc(f)}</span></label>
         <button class="mg-ord" title="Passe plus tôt" ${i ? '' : 'disabled'} onclick="moveMediaInGroup('${g.id}',${i},-1)">▲</button><button class="mg-ord" title="Passe plus tard" ${i < inG.length - 1 ? '' : 'disabled'} onclick="moveMediaInGroup('${g.id}',${i},1)">▼</button></div>`).join('')
-      + others.map(f => `<div class="mg-file"><label><input type="checkbox" onchange="toggleMediaInGroup('${g.id}',${JSON.stringify(f.name).replace(/"/g, '&quot;')},true)"><span style="opacity:.6">${f.type === 'video' ? '🎬' : '🖼'} ${mgEsc(f.name)}</span></label></div>`).join('')
+      + others.map(f => `<div class="mg-file">${utThumb(f)}<label><input type="checkbox" onchange="toggleMediaInGroup('${g.id}',${JSON.stringify(f.name).replace(/"/g, '&quot;')},true)"><span style="opacity:.6">${mgEsc(f.name)}</span></label></div>`).join('')
       + (_mg.files.length ? '' : '<span style="font-size:11px;color:var(--muted);">Ajoute d\'abord des fichiers dans « Fichiers Médias ».</span>')
     }</div>`;
     return `<div class="mg-group${active ? ' active' : ''}"><div class="mg-head" onclick="_mgOpen=_mgOpen==='${g.id}'?null:'${g.id}';renderMediaGroups(_mg)">${head}</div>${files}</div>`;
@@ -3584,11 +3599,36 @@ async function setMediaGroup(id) {
   if (r.ok) { renderMediaGroups(r); const g = _mg.groups.find(x => x.id === id); fb('fb-media', g ? `✓ Bandeau : « ${g.name} »` : '✓ Bandeau : tous les médias'); }
   else fb('fb-media', '✗ ' + (r.error || 'Erreur'));
 }
+/* Vignette d'un média : l'image, ou la 1re image de la vidéo (▶ dans le coin). Clic = agrandir (utZoom). */
+let _utFiles = [];
+const utFile = name => _utFiles.find(x => x.name === name) || (_mg.files || []).find(x => x.name === name);
+const utUrl = f => f.url || '/utils/' + encodeURIComponent(f.name);
+function utThumb(f) {
+  if (!f) return '';
+  const u = mgEsc(utUrl(f));
+  const media = f.type === 'video' ? `<video src="${u}#t=0.5" muted playsinline preload="metadata"></video><i>▶</i>` : `<img src="${u}" alt="" loading="lazy">`;
+  return `<button type="button" class="ut-thumb" title="Agrandir" data-zoom="${mgEsc(f.name)}">${media}</button>`;
+}
+function utZoom(name) {
+  const f = utFile(name);
+  if (!f) return;
+  let z = document.getElementById('ut-zoom');
+  if (!z) { z = document.createElement('div'); z.id = 'ut-zoom'; z.onclick = utZoomClose; document.body.appendChild(z); }
+  const u = mgEsc(utUrl(f));
+  z.innerHTML = (f.type === 'video'
+    ? `<video src="${u}" controls autoplay muted loop playsinline onclick="event.stopPropagation()"></video>`
+    : `<img src="${u}" alt="">`) + `<div class="ut-zoom-name">${mgEsc(f.name)}</div>`;
+  z.classList.add('show');
+}
+function utZoomClose() { const z = document.getElementById('ut-zoom'); if (z) { z.classList.remove('show'); z.innerHTML = ''; } }
+document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('[data-zoom]'); if (t) { e.preventDefault(); e.stopPropagation(); utZoom(t.dataset.zoom); } }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') utZoomClose(); });
 function renderUtilsList(files) {
   const el=document.getElementById('utils-list');
+  _utFiles = files || [];
   if(!files?.length) { el.innerHTML='<span style="font-size:11px;color:var(--muted);">Aucun fichier</span>'; return; }
   el.innerHTML='';
-  files.forEach(f=>{ const item=document.createElement('div'); item.className='utils-item'; item.innerHTML=`<span>${f.type==='video'?'🎬':'🖼'} ${f.name}</span><button class="utils-del" onclick="deleteUtilsFile('${f.name.replace(/'/g,"\\'")}')">✕</button>`; el.appendChild(item); });
+  files.forEach(f=>{ const item=document.createElement('div'); item.className='utils-item'; item.innerHTML=`${utThumb(f)}<span title="${mgEsc(f.name)}">${mgEsc(f.name)}</span><button class="utils-del" onclick="deleteUtilsFile('${f.name.replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'&quot;')}')">✕</button>`; el.appendChild(item); });
 }
 async function uploadUtilsFile() {
   if (_userTier !== 'premium') { fb('fb-utils', '★ Fonctionnalité réservée aux comptes Premium'); return; }

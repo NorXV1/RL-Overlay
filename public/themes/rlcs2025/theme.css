@@ -337,39 +337,94 @@
 [data-theme="rlcs2025"] #sidebar-orange .player-row.spectating .pr-boost-bar  { background: #0a0a0a !important; }
 [data-theme="rlcs2025"] #sidebar-orange .player-row.spectating .pr-boost-fill { background: #fff !important; }
 
-/* ── Icônes statfeed : même rendu que RLCS 2026 (gradient container + icône transparente) ── */
+/* ── Événements, comme le broadcast des Worlds 2025 : toute la ligne passe en dégradé, du sombre côté pseudo
+   à la couleur d'équipe pleine côté terrain (le chiffre de la ligne est recouvert), et la zone DÉPASSE de la
+   sidebar vers le terrain ; le picto blanc est dans la partie qui dépasse. Mouvement du thème TXR : la zone se
+   déploie depuis le début de la ligne et s'agrandit de 48 px à chaque événement (poids --pr-u posé par l'app),
+   l'icône glissant de la ligne vers le terrain, puis tout se replie quand l'événement expire. ── */
 [data-theme="rlcs2025"] #sidebar-blue   .pr-icons,
 [data-theme="rlcs2025"] #sidebar-orange .pr-icons {
-  left: 0; right: 0; height: 40px;
-  gap: 2px; padding: 0; overflow: hidden;
+  top: 0; height: 36px;
+  width: calc(var(--pr-u, 0) * 48px + min(var(--pr-u, 0), 1) * 252px);
+  max-width: 444px;
+  gap: 0; padding: 0; overflow: hidden;
+  align-items: center; justify-content: flex-start;
+  transition: width .4s cubic-bezier(.4,0,.2,1);
 }
-[data-theme="rlcs2025"] #sidebar-blue   .pr-icons { flex-direction: row-reverse; justify-content: flex-start; }
-[data-theme="rlcs2025"] #sidebar-orange .pr-icons { flex-direction: row;         justify-content: flex-start; }
-[data-theme="rlcs2025"] .row-wrap.blue   .pr-icons:not(:empty) {
-  background: linear-gradient(to left,  #0098EA 0%, #0098EA 22%, rgba(0,152,234,0) 88%);
+/* entretoise = la ligne entière (252 px) : les icônes commencent au bord de la sidebar */
+[data-theme="rlcs2025"] .pr-icons::before { content: ''; flex: 0 0 252px; height: 100%; }
+[data-theme="rlcs2025"] #sidebar-blue .pr-icons {
+  left: 0; right: auto; flex-direction: row;
+  background: linear-gradient(to right, rgba(0,152,234,0) 0, rgba(0,152,234,.3) 101px, var(--blue) 217px, var(--blue) 100%);
 }
-[data-theme="rlcs2025"] .row-wrap.orange .pr-icons:not(:empty) {
-  background: linear-gradient(to right, #E84A00 0%, #E84A00 22%, rgba(232,74,0,0)  88%);
+/* orange : symétrique, la zone dépasse vers la gauche */
+[data-theme="rlcs2025"] #sidebar-orange .pr-icons {
+  right: 0; left: auto; flex-direction: row-reverse;
+  background: linear-gradient(to left, rgba(232,74,0,0) 0, rgba(232,74,0,.3) 101px, var(--orange) 217px, var(--orange) 100%);
 }
-[data-theme="rlcs2025"] .pr-icon {
-  background: transparent !important; opacity: 1 !important;
-  width: 36px; height: 40px;
+/* cellule d'un événement (48 px, hors de la sidebar) : s'ouvre au bout de la zone pendant que l'icône glisse */
+[data-theme="rlcs2025"] .row-wrap.blue   .pr-icon,
+[data-theme="rlcs2025"] .row-wrap.orange .pr-icon {
+  --nw: 48px;
+  width: var(--nw); height: 36px; flex: 0 0 auto; overflow: hidden;
+  background: transparent !important; opacity: 1 !important; border-radius: 0;
+  animation: rl25Notif 5s linear both;
 }
-[data-theme="rlcs2025"] .pr-icon img { filter: brightness(0) invert(1); }
-[data-theme="rlcs2025"] #sidebar-blue   .pr-icon { animation: rl25IconRight 5s forwards; }
-[data-theme="rlcs2025"] #sidebar-orange .pr-icon { animation: rl25IconLeft  5s forwards; }
+/* pictos (PNG à larges marges) agrandis à 64 px et rognés par la cellule, en blanc */
+[data-theme="rlcs2025"] .pr-icon img {
+  width: 64px; height: 64px; max-width: none; flex-shrink: 0;
+  object-fit: contain; filter: brightness(0) invert(1); mix-blend-mode: normal;
+  animation: rl25NotifImg 5s linear both;
+}
+/* sens du glissement : de la ligne vers le terrain */
+[data-theme="rlcs2025"] #sidebar-blue   .pr-icon img { --dx: -56px; }
+[data-theme="rlcs2025"] #sidebar-orange .pr-icon img { --dx: 56px; }
+/* 0–8 % (0,4 s) entrée · maintien · 92–100 % sortie — 5 s = retrait par l'app (le poids part à 4,6 s) */
+@keyframes rl25Notif {
+  0%   { width: 0;         opacity: 0; animation-timing-function: cubic-bezier(.22,1,.36,1); }
+  8%   { width: var(--nw); opacity: 1; }
+  92%  { width: var(--nw); opacity: 1; animation-timing-function: cubic-bezier(.4,0,.2,1); }
+  100% { width: 0;         opacity: 0; }
+}
+@keyframes rl25NotifImg {
+  0%   { transform: translateX(var(--dx, 0px)); animation-timing-function: cubic-bezier(.22,1,.36,1); }
+  8%   { transform: none; }
+  100% { transform: none; }
+}
+/* démolition : la zone de la ligne de la victime repasse sur la ligne seule (la bannière la recouvre) */
+[data-theme="rlcs2025"] .pr-icons[data-pr-demo]::before { display: none; }
 
-@keyframes rl25IconLeft {
-  0%   { transform: translateX(-110%); opacity: 0; }
-  10%  { transform: translateX(0);     opacity: 1; }
-  80%  { transform: translateX(0);     opacity: 1; }
-  100% { transform: translateX(-110%); opacity: 0; }
+
+/* ── Démolition (ligne de la victime), comme TXR : la zone repasse en mode « ligne entière » avec le dégradé
+   couleur d'équipe qui monte vers le terrain, et la bannière [démolisseur] bombe [victime] glisse depuis le bas
+   de la ligne puis redescend. Sur la ligne du démolisseur : picto explosion comme les autres événements. ── */
+[data-theme="rlcs2025"] .pr-icons[data-pr-demo]::before { display: none; }
+[data-theme="rlcs2025"] #sidebar-blue .pr-icons[data-pr-demo] {
+  left: 0; right: 0; width: auto; max-width: none; transition: none; flex-direction: row-reverse; gap: 2px;
+  background: linear-gradient(to left, var(--blue) 0%, var(--blue) 22%, rgba(0,152,234,0) 88%);
 }
-@keyframes rl25IconRight {
-  0%   { transform: translateX(110%);  opacity: 0; }
-  10%  { transform: translateX(0);     opacity: 1; }
-  80%  { transform: translateX(0);     opacity: 1; }
-  100% { transform: translateX(110%);  opacity: 0; }
+[data-theme="rlcs2025"] #sidebar-orange .pr-icons[data-pr-demo] {
+  left: 0; right: 0; width: auto; max-width: none; transition: none; flex-direction: row; gap: 2px;
+  background: linear-gradient(to right, var(--orange) 0%, var(--orange) 22%, rgba(232,74,0,0) 88%);
+}
+[data-theme="rlcs2025"] .pr-demo-names {
+  position: absolute; left: 0; top: 0; z-index: 2;
+  width: 100%; height: 36px; box-sizing: border-box;
+  padding: 0 12px .15em; gap: 6px;
+  font-family: 'Bourgeois', 'Barlow Condensed', sans-serif; font-style: italic; font-weight: 900;
+  font-size: 20px; letter-spacing: .5px; line-height: 1; color: #fff;
+  animation: iconSlide 5s forwards; /* mouvement d'origine de l'overlay, comme TXR : monte du bas, redescend */
+}
+/* couleur du démolisseur → noir → couleur de la victime */
+[data-theme="rlcs2025"] .row-wrap.blue   .pr-demo-names { background: linear-gradient(90deg, var(--orange), #101014 50%, var(--blue)) !important; }
+[data-theme="rlcs2025"] .row-wrap.orange .pr-demo-names { background: linear-gradient(90deg, var(--blue), #101014 50%, var(--orange)) !important; }
+[data-theme="rlcs2025"] .pr-demo-n { min-width: 0; }
+/* la bombe (75 px) déborde volontairement de son emplacement : marges négatives pour ne pas voler la place des noms */
+[data-theme="rlcs2025"] .pr-demo-bomb { font-size: 0; line-height: 0; margin: 0 -18px; }
+[data-theme="rlcs2025"] .pr-demo-bomb img {
+  width: 75px; height: 75px; object-fit: contain;
+  filter: brightness(0) invert(1);
+  vertical-align: middle;
 }
 
 /* ══════════════════════════════════════════════════════════
@@ -428,20 +483,6 @@
 [data-theme="rlcs2025"] .stat-item:last-child { border-right: none; }
 [data-theme="rlcs2025"] .stat-val  { font-size: 21px; font-style: italic; font-weight: 900; color: #fff; }
 [data-theme="rlcs2025"] .stat-lbl  { font-size: 10px; letter-spacing: 1.5px; color: rgba(255,255,255,.45); text-transform: uppercase; }
-
-/* ══════════════════════════════════════════════════════════
-   DEMO EVENT — SIDEBAR
-══════════════════════════════════════════════════════════ */
-[data-theme="rlcs2025"] .pr-demo-names {
-  font-size: 20px; font-weight: 900; font-style: italic;
-  letter-spacing: 1px;
-}
-[data-theme="rlcs2025"] .pr-demo-bomb { font-size: 0; line-height: 0; }
-[data-theme="rlcs2025"] .pr-demo-bomb img {
-  width: 75px; height: 75px; object-fit: contain;
-  filter: brightness(0) invert(1);
-  vertical-align: middle;
-}
 
 /* ══════════════════════════════════════════════════════════
    REPLAY BAR
@@ -823,3 +864,25 @@
 [data-theme="rlcs2025"] .gcr-flogo { border-radius: 0; background: #000; }
 [data-theme="rlcs2025"] #gcr-fscore { background: #fff; color: #0a0a0a; padding: 0 40px .1em; }
 [data-theme="rlcs2025"] #gcr-fscore i { color: rgba(0,0,0,.35); }
+
+/* ══ TEXTES FAÇON WORLDS 2025 ═══════════════════════════════════════
+   Proportions du broadcast des Worlds 2025 : textes plus gros et lettres plus serrées, dans les mêmes blocs
+   (rien ne bouge en place ni en taille). Les noms d'équipe trop longs se réduisent toujours tout seuls. */
+[data-theme="rlcs2025"] #league-label {
+  font-size: 28px; letter-spacing: 1.5px;
+  padding: 3px 22px 2px; line-height: 1.1;
+}
+/* même poids que la règle « noms longs » (html body[data-theme] .team-name) de certaines variantes */
+html body[data-theme="rlcs2025"] .team-name { font-size: 36px; letter-spacing: 1px; }
+[data-theme="rlcs2025"] #timer     { font-size: 56px; letter-spacing: 3px; }
+[data-theme="rlcs2025"] .sub-game-text { font-size: 24px; letter-spacing: 1px; }
+[data-theme="rlcs2025"] #sidebar-blue   .pr-name,
+[data-theme="rlcs2025"] #sidebar-orange .pr-name { font-size: 24px; letter-spacing: .5px; }
+[data-theme="rlcs2025"] #sidebar-blue   .pr-val,
+[data-theme="rlcs2025"] #sidebar-orange .pr-val  { font-size: 26px; }
+/* stat bar : libellés (GOALS, ASSISTS…) presque aussi grands que les chiffres, en gris clair, comme le broadcast */
+/* chaque case prend la place de son contenu (un « 12 ASSISTS » tient), le reste est réparti également */
+[data-theme="rlcs2025"] .stat-item { flex: 1 1 auto; gap: 7px; padding: 0 8px; }
+[data-theme="rlcs2025"] .stat-val  { font-size: 25px; }
+[data-theme="rlcs2025"] .stat-lbl  { font-size: 18px; letter-spacing: 1.5px; color: rgba(255,255,255,.7); font-style: italic; font-weight: 900; }
+/* ══ FIN TEXTES FAÇON WORLDS 2025 ══ */
