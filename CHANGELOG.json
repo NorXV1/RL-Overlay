@@ -387,5 +387,14 @@
       "RLCS 2025 theme: bigger text, like the 2025 Worlds broadcast — competition name, team names, clock, \"GAME X | BEST OF X\", sidebar player names and stat bar (labels easy to read)",
       "RLCS 2025 and RLCS 2026 themes: new event notifications like at the 2025 Worlds — the player's row turns into a gradient of their team colour and sticks out of the sidebar with the icon (goal, save, shot, assist, demo)"
     ]
+  },
+  "2.0.7": {
+    "date": "2026-12-04",
+    "notes": [
+      "Thèmes : la transition REPLAY / LIVE peut afficher ton label de ligue. Thème K2B : la ligne sous REPLAY / LIVE affiche maintenant le label de ligue du panneau au lieu d'un texte écrit dans le thème (rien quand le label est vide)"
+    ],
+    "notes_en": [
+      "Themes: the REPLAY / LIVE transition can show your league label. K2B theme: the line under REPLAY / LIVE now shows the league label from the panel instead of a text written in the theme (nothing when the label is empty)"
+    ]
   }
 }

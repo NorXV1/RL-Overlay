@@ -1702,8 +1702,12 @@ function _syncThemeEndBackground() {
    (au-delà, le top-bar déborde et décale le layout) */
 function setLeagueLabel(text) {
   const el = document.getElementById('league-label');
-  if (!el) return;
   const t = String(text || '');
+  /* Label complet exposé aux thèmes sur la transition REPLAY / LIVE : un thème peut l'afficher avec
+     #replay-wipe::after { content: attr(data-league) } (vide = pas de label) au lieu d'un texte écrit en dur */
+  const rw = document.getElementById('replay-wipe');
+  if (rw && rw.getAttribute('data-league') !== t) rw.setAttribute('data-league', t);
+  if (!el) return;
   _setText(el, (themeIs('rlcs2026') && t.length > 52) ? t.slice(0, 51) + '…' : t);
 }
 
