@@ -255,7 +255,7 @@ function createDefaultState() {
 function broadcast(type, data) {
   const msg = JSON.stringify({ type, data });
   overlayWss.clients.forEach(c => {
-    if (c.readyState === WebSocket.OPEN) c.send(msg);
+    if (c.readyState === WebSocket.OPEN && !c._cam) c.send(msg);   // _cam : pages camview.html, qui n'ont que leur caméra à suivre
   });
 }
 
@@ -521,6 +521,8 @@ function handleStatsApiUpdate(data) {
 
 /* ─────────────────── OVERLAY CLIENTS ─────────────────── */
 overlayWss.on('connection', (ws, req) => {
+  /* une caméra de la salle caméras affichée dans l'overlay (ws://…/?client=camview) : voir camWsConnect */
+  if (/[?&]client=camview\b/.test(req?.url || '')) return camWsConnect(ws, req);
   /* plugin Stream Deck (ws://…/?client=streamdeck) : compté pour le témoin du panneau */
   if (/[?&]client=streamdeck\b/.test(req?.url || '')) {
     ws._streamDeck = true;
@@ -3258,8 +3260,8 @@ function camRelink() {
 }
 /* viewUrl : régie du site (toutes les caméras dans le navigateur du streamer, sans envoyer la sienne) */
 const camPayload = () => ({ open: cam.open, url: cam.url, viewUrl: cam.open ? cam.viewUrl : '', error: cam.error, pubs: cam.pubs.map(p => ({ id: p.id, name: p.name, online: p.online })) });
-function camSse(c, data) { try { c.res.write('data: ' + JSON.stringify(data) + '\n\n'); } catch {} }
-function camViewerState(c) { const p = cam.open && cam.pubs.find(x => x.id === c.pubId); camSse(c, { type: 'state', online: !!(p && p.online), ice: cam.ice }); }
+function camSend(c, data) { if (c.ws.readyState === WebSocket.OPEN) c.ws.send(JSON.stringify(data)); }
+function camViewerState(c) { const p = cam.open && cam.pubs.find(x => x.id === c.pubId); camSend(c, { type: 'state', online: !!(p && p.online), ice: cam.ice }); }
 function camBroadcast() { broadcast('cam_room', camPayload()); camViewers.forEach(camViewerState); camRelink(); }
 async function camFetch(p, opts = {}) {
   const r = await fetch(ROOM_SITE + p, { ...opts, headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) } });
@@ -3311,7 +3313,7 @@ async function camLoop() {
         if (s.seq <= cam.after) continue;
         cam.after = s.seq;
         const m = s.msg || {};
-        camViewers.forEach(c => { if (c.pubId === s.pubId && c.viewerId === m.viewerId) camSse(c, { type: 'signal', msg: m }); });
+        camViewers.forEach(c => { if (c.pubId === s.pubId && c.viewerId === m.viewerId) camSend(c, { type: 'signal', msg: m }); });
       }
       if (changed) camBroadcast();
     } catch (e) {
@@ -3373,28 +3375,28 @@ app.post('/api/cams', async (req, res) => {
     res.status(400).json({ error: e.message, cams: camPayload() });
   }
 });
-/* page camview.html (une caméra dans l'overlay) : état de la caméra + messages du joueur qui lui sont destinés */
-app.get('/api/cams/events', (req, res) => {
-  const c = { res, pubId: String(req.query.id || '').replace(/[^a-f0-9]/g, '').slice(0, 24), viewerId: String(req.query.viewer || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40) };
-  if (!c.pubId || c.viewerId.length < 6) return res.status(400).end();
-  res.set({ 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
-  res.flushHeaders();
-  res.write('retry: 2000\n\n');
+/* page camview.html (une caméra dans l'overlay) : un WebSocket par page (ws://…/?client=camview&id=…&viewer=…).
+   Dans un sens, l'état de la caméra et les messages du joueur qui lui sont destinés ; dans l'autre, la demande de
+   flux (want), la réponse et les candidats ICE. Surtout pas un flux SSE + des POST : le navigateur (OBS compris,
+   toutes sources confondues) ne garde que 6 connexions HTTP ouvertes par adresse. Avec 6 caméras affichées, ou
+   3 caméras dans deux sources OBS, les 6 flux prenaient toutes les places et aucune demande ne partait plus :
+   caméras noires. Les WebSockets n'entrent pas dans cette limite. */
+function camWsConnect(ws, req) {
+  ws._cam = true;   // hors des diffusions de l'overlay (broadcast)
+  const q = new URL(req.url, 'http://localhost').searchParams;
+  const c = { ws, pubId: String(q.get('id') || '').replace(/[^a-f0-9]/g, '').slice(0, 24), viewerId: String(q.get('viewer') || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40) };
+  if (!c.pubId || c.viewerId.length < 6) return ws.close(1008);
   camViewers.add(c);
   camViewerState(c);
-  const hb = setInterval(() => { try { res.write(':hb\n\n'); } catch {} }, 20000);
-  req.on('close', () => { clearInterval(hb); camViewers.delete(c); camToPub(c.pubId, { type: 'bye', viewerId: c.viewerId }); });
-});
-/* camview.html → joueur : demande du flux (want), réponse, candidats ICE, fin */
-app.post('/api/cams/signal', (req, res) => {
-  const b = req.body || {}, msg = b.msg;
-  const pubId = String(b.pubId || '').replace(/[^a-f0-9]/g, '').slice(0, 24);
-  if (!cam.open) return res.status(409).json({ error: 'La salle est fermée' });
-  if (!pubId || !msg || typeof msg !== 'object' || !CAM_VIEWER_MSGS.has(msg.type) || !/^[A-Za-z0-9_-]{6,40}$/.test(String(msg.viewerId || ''))) return res.status(400).json({ error: 'Envoi invalide' });
-  if (JSON.stringify(msg).length > 24000) return res.status(400).json({ error: 'Envoi invalide' });
-  camToPub(pubId, msg.type === 'want' ? { type: 'viewer', viewerId: msg.viewerId } : msg);
-  res.json({ ok: true });
-});
+  ws.on('message', raw => {
+    if (!cam.open || raw.length > 24000) return;
+    let msg; try { msg = JSON.parse(raw); } catch { return; }
+    if (!msg || typeof msg !== 'object' || !CAM_VIEWER_MSGS.has(msg.type)) return;
+    msg.viewerId = c.viewerId;   // une page ne parle qu'en son nom, et pour sa caméra
+    camToPub(c.pubId, msg.type === 'want' ? { type: 'viewer', viewerId: c.viewerId } : msg);
+  });
+  ws.on('close', () => { camViewers.delete(c); camToPub(c.pubId, { type: 'bye', viewerId: c.viewerId }); });
+}
 
 server.listen(PORT, () => {
   console.log(`\n🚀 RL Overlay running at http://localhost:${PORT}`);

@@ -4,9 +4,10 @@
 <meta charset="UTF-8">
 <title>Caméra joueur</title>
 <!-- Une caméra de la salle caméras, affichée par l'overlay comme n'importe quel lien vidéo joueur (iframe).
-     La vidéo arrive du navigateur du joueur en WebRTC ; la mise en relation passe par l'app (/api/cams/…),
-     qui la relaie au site. Fond transparent tant que l'image n'est pas là : l'image de remplacement du
-     thème reste visible en dessous. -->
+     La vidéo arrive du navigateur du joueur en WebRTC ; la mise en relation passe par l'app (un WebSocket
+     par page, voir camWsConnect dans server.js), qui la relaie au site. Pas de flux SSE ni de POST : OBS ne
+     garde que 6 connexions HTTP par adresse, toutes sources confondues, et les caméras restaient noires.
+     Fond transparent tant que l'image n'est pas là : l'image de remplacement du thème reste visible en dessous. -->
 <style>
   html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: transparent; }
   video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .35s ease; }
@@ -21,12 +22,11 @@
   const rnd = n => Array.from((window.crypto || window.msCrypto).getRandomValues(new Uint8Array(n)), b => b.toString(16).padStart(2, '0')).join('');
   const VIEWER = 'v' + rnd(10);
   const v = document.getElementById('v');
-  let pc = null, ice = [], online = false, wantT = null, pending = [], chain = Promise.resolve();
+  let pc = null, ice = [], online = false, wantT = null, pending = [], chain = Promise.resolve(), ws = null;
   if (!ID) return;
 
   function send(msg) {
-    msg.viewerId = VIEWER;
-    return fetch('/api/cams/signal', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pubId: ID, msg }) }).catch(() => {});
+    if (ws && ws.readyState === 1) ws.send(JSON.stringify(msg));
   }
   function reset() {
     pending = [];
@@ -63,20 +63,29 @@
       else pending.push(m.cand);
     } else if (m.type === 'bye') want();
   }
-  const es = new EventSource('/api/cams/events?id=' + ID + '&viewer=' + VIEWER);
-  es.onmessage = e => {
-    let d; try { d = JSON.parse(e.data); } catch (err) { return; }
-    if (d.type === 'state') {
-      if (Array.isArray(d.ice) && d.ice.length) ice = d.ice;
-      const was = online;
-      online = !!d.online;
-      if (!online) { clearTimeout(wantT); reset(); }
-      else if (!was || !pc) want();
-    } else if (d.type === 'signal' && d.msg) {
-      chain = chain.then(() => handle(d.msg)).catch(() => {});
-    }
-  };
-  window.addEventListener('pagehide', () => { try { navigator.sendBeacon('/api/cams/signal', new Blob([JSON.stringify({ pubId: ID, msg: { type: 'bye', viewerId: VIEWER } })], { type: 'application/json' })); } catch (e) {} });
+  /* page fermée : l'app voit le WebSocket se fermer et prévient le joueur ; app relancée : on se reconnecte */
+  function connect() {
+    const s = ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/?client=camview&id=' + ID + '&viewer=' + VIEWER);
+    s.onmessage = e => {
+      let d; try { d = JSON.parse(e.data); } catch (err) { return; }
+      if (d.type === 'state') {
+        if (Array.isArray(d.ice) && d.ice.length) ice = d.ice;
+        const was = online;
+        online = !!d.online;
+        if (!online) { clearTimeout(wantT); reset(); }
+        else if (!was || !pc) want();
+      } else if (d.type === 'signal' && d.msg) {
+        chain = chain.then(() => handle(d.msg)).catch(() => {});
+      }
+    };
+    s.onclose = () => {
+      if (ws !== s) return;
+      ws = null; online = false;
+      clearTimeout(wantT); reset();
+      setTimeout(connect, 2000);
+    };
+  }
+  connect();
 })();
 </script>
 </body>

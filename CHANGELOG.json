@@ -400,9 +400,11 @@
   "2.0.8": {
     "date": "2026-12-06",
     "notes": [
+      "Correction : salle caméras — les caméras des joueurs restaient noires dans l'overlay à partir de 6 caméras affichées (ou 3 caméras avec l'overlay dans deux sources OBS). Elles s'affichent maintenant toutes, jusqu'à la salle pleine (12 caméras), même avec plusieurs sources OBS",
       "Sécurité : les connexions de l'app vers internet (site, thèmes, salle de contrôle, Twitch…) utilisent le chiffrement post-quantique (X25519MLKEM768) dès que le serveur en face le gère, et le chiffrement habituel sinon"
     ],
     "notes_en": [
+      "Fix: camera room — players' cameras stayed black in the overlay once 6 cameras were shown (or 3 cameras with the overlay in two OBS sources). They now all show up, up to a full room (12 cameras), even with several OBS sources",
       "Security: the app's internet connections (website, themes, control room, Twitch…) use post-quantum encryption (X25519MLKEM768) whenever the server on the other end supports it, and the usual encryption otherwise"
     ]
   }
