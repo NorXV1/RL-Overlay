@@ -1,3 +1,4 @@
+require('./electron/pq-tls');   // TLS post-quantique pour les connexions sortantes (aussi en « node server.js »)
 const express = require('express');
 const http    = require('http');
 const net     = require('net');

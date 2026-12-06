@@ -396,5 +396,14 @@
     "notes_en": [
       "Themes: the REPLAY / LIVE transition can show your league label. K2B theme: the line under REPLAY / LIVE now shows the league label from the panel instead of a text written in the theme (nothing when the label is empty)"
     ]
+  },
+  "2.0.8": {
+    "date": "2026-12-06",
+    "notes": [
+      "Sécurité : les connexions de l'app vers internet (site, thèmes, salle de contrôle, Twitch…) utilisent le chiffrement post-quantique (X25519MLKEM768) dès que le serveur en face le gère, et le chiffrement habituel sinon"
+    ],
+    "notes_en": [
+      "Security: the app's internet connections (website, themes, control room, Twitch…) use post-quantum encryption (X25519MLKEM768) whenever the server on the other end supports it, and the usual encryption otherwise"
+    ]
   }
 }

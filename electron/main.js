@@ -1,5 +1,6 @@
 'use strict';
 
+require('./pq-tls');   // TLS post-quantique (X25519MLKEM768) pour les connexions sortantes : avant toute connexion
 const { app, BrowserWindow, Tray, Menu, nativeImage, shell, dialog, ipcMain } = require('electron');
 const path  = require('path');
 const fs    = require('fs');
