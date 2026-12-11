@@ -1759,5 +1759,11 @@
   "Voir les caméras": "Voir les caméras",
   "Ouvre la régie dans ton navigateur : toutes les caméras des joueurs, sans envoyer la tienne": "Ouvre la régie dans ton navigateur : toutes les caméras des joueurs, sans envoyer la tienne",
   "// ── Médias : vignette cliquable ──": "",
-  "Agrandir": "Agrandir"
+  "Agrandir": "Agrandir",
+  "// ── Thèmes payants ──": "",
+  "Thème payant retiré": "Thème payant retiré",
+  "Ces thèmes sont payants et leur signature n'est pas enregistrée sur ton compte RL Overlay : ils ont été supprimés de l'app.": "Ces thèmes sont payants et leur signature n'est pas enregistrée sur ton compte RL Overlay : ils ont été supprimés de l'app.",
+  "Pour les utiliser, achète-les : ils apparaîtront dans « Mes thèmes » sur le site, d'où tu pourras les installer.": "Pour les utiliser, achète-les : ils apparaîtront dans « Mes thèmes » sur le site, d'où tu pourras les installer.",
+  "Thème payant : sa signature n'est pas enregistrée sur ton compte, il a été retiré": "Thème payant : sa signature n'est pas enregistrée sur ton compte, il a été retiré",
+  "OK": "OK"
 }

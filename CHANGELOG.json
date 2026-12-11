@@ -407,5 +407,16 @@
       "Fix: camera room — players' cameras stayed black in the overlay once 6 cameras were shown (or 3 cameras with the overlay in two OBS sources). They now all show up, up to a full room (12 cameras), even with several OBS sources",
       "Security: the app's internet connections (website, themes, control room, Twitch…) use post-quantum encryption (X25519MLKEM768) whenever the server on the other end supports it, and the usual encryption otherwise"
     ]
+  },
+  "2.0.9": {
+    "date": "2026-12-11",
+    "notes": [
+      "Nouveau : thèmes premium — certains thèmes du site sont payants ou réservés aux soutiens. Achetés (ou débloqués par un don) sur le site, ils sont liés à ton compte et s'installent depuis « Mes thèmes »",
+      "Sécurité : un thème payant installé sans être enregistré sur ton compte (code partagé, fichier copié ou modifié) est retiré de l'app, avec un message qui l'indique. Les thèmes gratuits ne sont jamais touchés"
+    ],
+    "notes_en": [
+      "New: premium themes — some website themes are paid or reserved for supporters. Once bought (or unlocked with a donation) on the website, they are tied to your account and install from \"My themes\"",
+      "Security: a paid theme installed without being registered on your account (shared code, copied or edited file) is removed from the app, with a message explaining it. Free themes are never touched"
+    ]
   }
 }

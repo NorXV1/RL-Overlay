@@ -1852,6 +1852,19 @@ html[data-ui="modern"] :is([data-card], .modal-box) [style*="font-size:11px"] { 
       </div>
     </div>
 
+    <!-- Thèmes payants retirés : leur signature n'est pas enregistrée sur le compte (message paid_themes_removed) -->
+    <div id="paid-removed-overlay" class="modal-overlay">
+      <div class="modal-box" style="width:400px;">
+        <div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:8px;letter-spacing:.5px;text-transform:uppercase;">💎 Thème payant retiré</div>
+        <div style="font-size:12px;color:var(--muted);line-height:1.55;margin-bottom:10px;">Ces thèmes sont payants et leur signature n'est pas enregistrée sur ton compte RL Overlay : ils ont été supprimés de l'app.</div>
+        <div id="paid-removed-list" style="display:flex;flex-direction:column;gap:5px;margin-bottom:10px;"></div>
+        <div style="font-size:11px;color:var(--muted);line-height:1.5;">Pour les utiliser, achète-les : ils apparaîtront dans « Mes thèmes » sur le site, d'où tu pourras les installer.</div>
+        <div style="display:flex;gap:8px;margin-top:14px;">
+          <button class="btn" style="flex:1;background:var(--blue);" onclick="document.getElementById('paid-removed-overlay').style.display='none'">OK</button>
+        </div>
+      </div>
+    </div>
+
     <!-- Modal gestion des liens joueurs (config à l'avance, sans attendre que le joueur soit en jeu) -->
     <div id="player-links-modal-overlay" class="modal-overlay">
       <div class="modal-box" style="width:420px;max-height:82vh;display:flex;flex-direction:column;">
@@ -3256,6 +3269,7 @@ ws.onmessage = e => {
   if (type === 'logo_updated') { const img=document.querySelector(`#prev-${data.side} img`); if(img) img.dataset.url=''; setLogoPreview(data.side, data.url); }
   if (type === 'theme_download_progress') onThemeDownloadProgress(data);
   if (type === 'themes_changed') loadImportedThemes();   // thème installé depuis le Studio
+  if (type === 'paid_themes_removed') showPaidRemoved(data.themes || []);
   if (type === 'season') setSeason(data.season);
   if (type === 'streamdeck') sdRender(data);
 };
@@ -3360,6 +3374,21 @@ document.getElementById('player-grid').addEventListener('mousedown', (e) => {
   const row = e.target.closest('.p-btn');
   if (row) selectPlayer(row.dataset.playerName);
 });
+
+/* thèmes payants supprimés par la vérification du site (signature absente du compte) */
+function showPaidRemoved(list) {
+  if (!list.length) return;
+  const el = document.getElementById('paid-removed-list');
+  el.innerHTML = '';
+  for (const t of list) {
+    const row = document.createElement('div');
+    row.style.cssText = 'padding:7px 10px;border-radius:6px;background:var(--subtle);border:1px solid var(--border);font-size:12px;font-weight:600;color:var(--text);';
+    row.setAttribute('data-no-i18n', '');
+    row.textContent = t.label || t.name;
+    el.appendChild(row);
+  }
+  document.getElementById('paid-removed-overlay').style.display = 'flex';
+}
 
 let _linkModalPlayer = null;
 function promptPlayerLink(name) {

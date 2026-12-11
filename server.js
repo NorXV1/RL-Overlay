@@ -2074,7 +2074,7 @@ app.post('/api/theme', (req, res) => {
   res.json({ ok: true });
 });
 
-app.post('/api/themes/import', upload.single('css'), (req, res) => {
+app.post('/api/themes/import', upload.single('css'), async (req, res) => {
   const file = req.file;
   const name = (req.body.name || '').replace(/[^a-zA-Z0-9_-]/g, '').toLowerCase();
   if (!file || !name) return res.status(400).json({ error: 'name et fichier CSS requis' });
@@ -2102,6 +2102,8 @@ app.post('/api/themes/import', upload.single('css'), (req, res) => {
   if (basedOn && basedOn !== name) {
     fs.writeFileSync(path.join(themeDir, 'meta.json'), JSON.stringify({ basedOn }, null, 2));
   }
+  /* CSS d'un thème payant (même empreinte) sans sa signature sur ce compte : retiré aussitôt */
+  if ((await verifyPaidThemes()).some(x => x.name === name)) return res.status(403).json({ error: PAID_NOT_OWNED });
   res.json({ ok: true, name, basedOn });
 });
 
@@ -2241,6 +2243,7 @@ app.post('/api/themes/import-zip', upload.single('zip'), async (req, res) => {
   try {
     fs.mkdirSync(themeDir, { recursive: true });
     const { basedOn } = await extractThemeZip(file.buffer, themeDir, name, forcedBase);
+    if ((await verifyPaidThemes()).some(x => x.name === name)) return res.status(403).json({ error: PAID_NOT_OWNED });
     res.json({ ok: true, name, basedOn });
   } catch (e) {
     try { fs.rmSync(themeDir, { recursive: true, force: true }); } catch {}
@@ -2320,6 +2323,11 @@ app.post('/api/themes/download-by-id', async (req, res) => {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
 
+    /* thème payant installé sans sa signature sur ce compte (code donné par quelqu'un d'autre…) : retiré aussitôt */
+    if ((await verifyPaidThemes()).some(x => x.name === localName)) {
+      broadcast('theme_download_progress', { status: 'error', error: PAID_NOT_OWNED });
+      return res.status(403).json({ error: PAID_NOT_OWNED });
+    }
     broadcast('theme_download_progress', { status: 'done', percent: 100, name, id: localName, updated });
     res.json({ ok: true, id: localName, name, updated });
   } catch (e) {
@@ -2386,7 +2394,8 @@ async function autoUpdateSiteThemes() {
       const filesOk = (v.files || []).every(f => { try { return fs.statSync(path.join(l.dir, path.basename(String(f.n)))).size === f.s; } catch { return false; } });
       if (mine === v.css && filesOk) continue;
       try {
-        const z = await fetch(`${THEME_SITE}/download/theme/${encodeURIComponent(l.meta.siteId)}/update?proof=${mine}${filesOk ? '&core=1' : ''}`, { signal: AbortSignal.timeout(15 * 60 * 1000) });
+        /* licence du compte : un thème payant n'est mis à jour que pour un compte qui a sa signature */
+        const z = await fetch(`${THEME_SITE}/download/theme/${encodeURIComponent(l.meta.siteId)}/update?proof=${mine}${filesOk ? '&core=1' : ''}`, { headers: _session && _session.license ? { 'x-rlo-license': String(_session.license) } : {}, signal: AbortSignal.timeout(15 * 60 * 1000) });
         if (!z.ok) throw new Error('HTTP ' + z.status);
         await replaceSiteTheme(Buffer.from(await z.arrayBuffer()), l, filesOk);
         done.push(l.name);
@@ -2406,10 +2415,8 @@ async function autoUpdateSiteThemes() {
 /* vérification à la demande (tests, et plus tard un bouton du panneau) */
 app.post('/api/themes/check-updates', async (req, res) => res.json({ ok: true, updated: await autoUpdateSiteThemes() }));
 
-app.delete('/api/themes/:name', (req, res) => {
-  const name = req.params.name.replace(/[^a-zA-Z0-9_-]/g, '');
-  const builtinProtected = ['rlcs'];
-  if (builtinProtected.includes(name)) return res.status(403).json({ error: 'thème protégé' });
+/* Supprime un thème installé ; thème affiché → retour au thème de base */
+function removeThemeDir(name) {
   const themeDir = path.join(THEMES_DIR, name);
   if (fs.existsSync(themeDir)) fs.rmSync(themeDir, { recursive: true });
   if (settings.themeNames[name]) { delete settings.themeNames[name]; saveSettings(); }
@@ -2417,8 +2424,63 @@ app.delete('/api/themes/:name', (req, res) => {
     currentTheme = 'rlcs'; settings.theme = 'rlcs'; saveSettings();
     broadcast('theme_change', { theme: 'rlcs' });
   }
+}
+app.delete('/api/themes/:name', (req, res) => {
+  const name = req.params.name.replace(/[^a-zA-Z0-9_-]/g, '');
+  const builtinProtected = ['rlcs'];
+  if (builtinProtected.includes(name)) return res.status(403).json({ error: 'thème protégé' });
+  removeThemeDir(name);
   res.json({ ok: true });
 });
+
+/* ═══ Thèmes payants : signature ═══
+   Un thème payant du site porte une signature (meta.json « signature »), enregistrée sur le profil des comptes qui
+   l'ont acheté ; un thème gratuit n'en a pas. Au lancement (compte connecté), toutes les 30 min et après chaque
+   installation, l'app envoie au site la liste de ses thèmes (dossier, id du site, signature, empreinte du CSS) avec
+   la licence du compte : le site répond lesquels ne sont pas à ce compte (signature absente du profil, modifiée à la
+   main ou inventée ; thème payant sans sa signature, même copié ou sans meta.json) et l'app les supprime.
+   Site injoignable ou réponse invalide : rien n'est supprimé. Thèmes gratuits : jamais touchés. */
+const PAID_CHECK_EVERY = 30 * 60 * 1000;
+const PAID_NOT_OWNED = "Thème payant : sa signature n'est pas enregistrée sur ton compte, il a été retiré";
+let _paidCheck = null;
+function verifyPaidThemes() {
+  if (_paidCheck) return _paidCheck;   // une vérification à la fois : les appels simultanés attendent la même
+  _paidCheck = (async () => {
+    const removed = [];
+    const lic = _session && _session.license;
+    if (!lic) return removed;
+    const local = [];
+    for (const name of listThemes()) {
+      if (name === 'rlcs') continue;
+      const dir = path.join(THEMES_DIR, name);
+      let meta = {}, css = '';
+      try { meta = JSON.parse(fs.readFileSync(path.join(dir, 'meta.json'), 'utf8')) || {}; } catch {}
+      try { css = fs.readFileSync(path.join(dir, 'theme.css'), 'utf8'); } catch {}
+      local.push({ n: name, siteId: typeof meta.siteId === 'string' ? meta.siteId : '', sig: meta.signature == null ? '' : String(meta.signature), css: themeCssHash(css) });
+    }
+    if (!local.length) return removed;
+    try {
+      const r = await fetch(`${THEME_SITE}/api/app/themes/verify`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key: lic, themes: local }), signal: AbortSignal.timeout(15000) });
+      const j = r.ok ? await r.json().catch(() => null) : null;
+      if (!j || !j.ok || !Array.isArray(j.remove)) return removed;
+      for (const x of j.remove) {
+        const name = String((x && x.n) || '');
+        if (!name || name === 'rlcs' || !local.some(l => l.n === name)) continue;
+        const label = themeDisplayNames()[name] || (x && x.name) || name;
+        try { removeThemeDir(name); } catch (e) { console.warn('[Thèmes] suppression de', name, ':', e.message); continue; }
+        removed.push({ name, label: String(label).slice(0, 60), why: x.why === 'signature' ? 'signature' : 'paid' });
+        console.log(`[Thèmes] « ${name} » supprimé : thème payant pas enregistré sur ce compte (${x.why})`);
+      }
+    } catch (e) { console.warn('[Thèmes] vérification des thèmes payants :', e.message); }
+    if (removed.length) {
+      broadcast('themes_changed', {});
+      broadcast('paid_themes_removed', { themes: removed });
+    }
+    return removed;
+  })().finally(() => { _paidCheck = null; });
+  return _paidCheck;
+}
+setInterval(() => { verifyPaidThemes(); }, PAID_CHECK_EVERY).unref();
 
 app.post('/api/boost-visible', (req, res) => {
   boostVisible = req.body.visible !== false;
@@ -2489,6 +2551,8 @@ app.post('/api/changelog/seen', (req, res) => {
 let _session = null;
 exports.setSession = (s) => {
   _session = s;
+  /* thèmes payants : vérifiés auprès du site pour ce compte (voir verifyPaidThemes) */
+  if (s && s.license) setTimeout(() => { verifyPaidThemes(); }, 4000);
   /* salle de contrôle ouverte au dernier lancement : rouverte (même lien pour l'ami) ; déconnexion : fermée */
   if (s && s.license && settings.remoteOpen && !remote.open) remoteOpen(false).catch(e => { remote.error = e.message; remoteBroadcast(); });
   if (!s && remote.open) remoteClose();
