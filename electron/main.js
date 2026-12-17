@@ -179,6 +179,22 @@ if (!gotLock) { app.exit(0); } else {
     app.exit(1);
   }
 
+  /* ── Icône de l'app : logo de la saison (Noël / Halloween, choisie sur le site) ou logo normal ──
+     Fenêtres, barre des tâches et zone de notification changent d'icône dès que la saison change.
+     (L'icône du fichier .exe et de l'installateur reste le logo normal.) */
+  const APP_ICON = path.join(__dirname, '../public/logos/logo.png');
+  function appIconPath() {
+    const s = srv && srv.getSeason ? srv.getSeason() : '';
+    const p = s ? path.join(__dirname, '../public/season/' + s + '-icon.png') : '';
+    return p && fs.existsSync(p) ? p : APP_ICON;
+  }
+  const trayImage = () => nativeImage.createFromPath(appIconPath()).resize({ width: 16, height: 16, quality: 'best' });
+  if (srv && srv.onSeasonChange) srv.onSeasonChange(() => {
+    const p = appIconPath();
+    for (const w of BrowserWindow.getAllWindows()) { try { if (!w.isDestroyed()) w.setIcon(p); } catch {} }
+    if (tray) { try { tray.setImage(trayImage()); } catch {} }
+  });
+
   /* ── Langue de l'interface (FR / EN) ──
      Choisie dans le panneau (sinon langue de Windows) ; les fenêtres locales (connexion, CGU, configuration)
      reçoivent le dictionnaire par leur préchargement, le menu de la barre des tâches est reconstruit. */
@@ -201,7 +217,7 @@ if (!gotLock) { app.exit(0); } else {
       title       : T('RL Overlay — Connexion'),
       autoHideMenuBar: true,
       backgroundColor: '#04060c',
-      icon: path.join(__dirname, '../public/logos/logo.png'),
+      icon: appIconPath(),
       webPreferences: {
         nodeIntegration : false,
         contextIsolation: true,
@@ -225,7 +241,7 @@ if (!gotLock) { app.exit(0); } else {
       title: T('RL Overlay — Contrôles'),
       autoHideMenuBar: true,
       backgroundColor: '#09090f',
-      icon: path.join(__dirname, '../public/logos/logo.png'),
+      icon: appIconPath(),
       webPreferences: {
         nodeIntegration : false,
         contextIsolation: true,
@@ -283,7 +299,7 @@ if (!gotLock) { app.exit(0); } else {
       width: 540, height: 660, useContentSize: true, resizable: false, maximizable: false, minimizable: true,
       title: T('RL Overlay — Conditions générales d\'utilisation'),
       autoHideMenuBar: true, backgroundColor: '#04060c',
-      icon: path.join(__dirname, '../public/logos/logo.png'),
+      icon: appIconPath(),
       webPreferences: { nodeIntegration: false, contextIsolation: true, preload: path.join(__dirname, 'preload.js') },
     });
     cguWindow.loadFile(path.join(__dirname, 'cgu.html'));
@@ -351,7 +367,7 @@ if (!gotLock) { app.exit(0); } else {
       autoHideMenuBar: true,
       backgroundColor: '#0b0c10',
       show: false,
-      icon: path.join(__dirname, '../public/logos/logo.png'),
+      icon: appIconPath(),
       webPreferences: {
         nodeIntegration : false,
         contextIsolation: true,
@@ -406,6 +422,13 @@ if (!gotLock) { app.exit(0); } else {
     createLoginWindow();
   });
 
+  /* ── IPC : bouton « Quitter » du panneau (la croix de la fenêtre ne fait que la cacher) ── */
+  ipcMain.on('app:quit', e => {
+    if (!mainWindow || e.sender !== mainWindow.webContents) return;
+    app.isQuitting = true;
+    app.quit();
+  });
+
   /* ── Tray ───────────────────────────────────────────────────── */
   /* menu de l'icône (reconstruit quand la langue change) */
   function trayMenu() {
@@ -418,9 +441,7 @@ if (!gotLock) { app.exit(0); } else {
   }
   function createTray() {
     if (tray) return;
-    const img  = nativeImage.createFromPath(path.join(__dirname, '../public/logos/logo.png'));
-    const icon = img.resize({ width: 16, height: 16 });
-    tray = new Tray(icon);
+    tray = new Tray(trayImage());   // logo de la saison si elle est active
     tray.setToolTip('RL Overlay');
     tray.setContextMenu(trayMenu());
     tray.on('click',        () => { if (mainWindow) { mainWindow.show(); mainWindow.focus(); } });
@@ -513,7 +534,7 @@ if (!gotLock) { app.exit(0); } else {
         title       : T('RL Overlay — Configuration'),
         autoHideMenuBar: true,
         backgroundColor: '#04060c',
-        icon: path.join(__dirname, '../public/logos/logo.png'),
+        icon: appIconPath(),
         webPreferences: {
           nodeIntegration : false,
           contextIsolation: true,

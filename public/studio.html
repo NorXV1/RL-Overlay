@@ -15,7 +15,7 @@
 <!-- ═══════════ BARRE DU HAUT ═══════════ -->
 <header id="topbar">
   <div class="brand">
-    <img src="/logos/logo.png" alt="">
+    <img id="brand-logo" src="/logos/logo-wide.png" alt="">
     <div><b>Studio</b><span>RL Overlay</span></div>
   </div>
 
@@ -176,5 +176,13 @@
 <input type="file" id="file-pick" hidden>
 
 <script src="/studio/studio.js"></script>
+<script>
+/* logo de la saison (Noël / Halloween, choisie sur le site) dans la barre du haut */
+fetch('/api/season').then(r => r.json()).then(({ season }) => {
+  if (!season) return;
+  document.getElementById('brand-logo').src = '/season/' + season + '.png';
+  document.querySelector('link[rel="icon"]').href = '/season/' + season + '-icon.png';
+}).catch(() => {});
+</script>
 </body>
 </html>

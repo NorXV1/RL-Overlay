@@ -833,6 +833,21 @@ input:checked + .slider:before { transform:translateX(18px); }
 #layout-btn { display:inline-flex; align-items:center; gap:6px; font:inherit; font-size:10.5px; font-weight:700; letter-spacing:.5px; color:var(--text); background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.12); border-radius:var(--radius-xs); padding:3px 10px; cursor:pointer; white-space:nowrap; transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease); }
 #layout-btn:hover { background:rgba(255,255,255,.12); border-color:rgba(255,255,255,.25); }
 #layout-btn svg { width:13px; height:13px; fill:none; stroke:currentColor; stroke-width:2; }
+#hdr-right { display:flex; align-items:center; gap:10px; }
+#quit-btn { display:inline-flex; align-items:center; gap:6px; font:inherit; font-size:10.5px; font-weight:700; letter-spacing:.5px; color:#f87171; background:rgba(239,68,68,.1); border:1px solid rgba(239,68,68,.3); border-radius:var(--radius-xs); padding:3px 10px; cursor:pointer; white-space:nowrap; transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease), color var(--dur) var(--ease); }
+#quit-btn:hover { color:#fff; background:rgba(239,68,68,.75); border-color:rgba(239,68,68,.9); }
+#quit-btn svg { width:13px; height:13px; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; }
+
+/* fenêtre de confirmation (appConfirm) */
+.modal-box.ac-box { width:380px; padding:26px 24px 20px; text-align:center; background: linear-gradient(var(--card-2), var(--card-2)), var(--bg); }
+.ac-icon { width:54px; height:54px; margin:0 auto 14px; border-radius:50%; display:flex; align-items:center; justify-content:center; color:#f87171; background:radial-gradient(circle at 50% 35%, rgba(239,68,68,.28), rgba(239,68,68,.08)); border:1px solid rgba(239,68,68,.35); box-shadow:0 0 0 6px rgba(239,68,68,.06), 0 8px 24px rgba(239,68,68,.18); }
+.ac-icon svg { width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
+.ac-title { font-size:16px; font-weight:800; letter-spacing:.3px; color:var(--text); }
+.ac-text { font-size:12.5px; line-height:1.55; color:var(--muted); margin-top:8px; }
+.ac-actions { display:flex; gap:8px; margin-top:20px; }
+.ac-actions .btn { flex:1; display:inline-flex; align-items:center; justify-content:center; gap:7px; white-space:nowrap; }
+#ac-ok-icon svg { width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; display:block; }
+#ac-ok:focus-visible { outline:2px solid rgba(248,113,113,.7); outline-offset:2px; }
 
 /* carte « Affichage du panneau » : les 4 dispositions */
 .lay-choices { display:grid; grid-template-columns:repeat(auto-fill, minmax(215px,1fr)); gap:8px; }
@@ -948,7 +963,7 @@ html[data-ui="modern"] .acc-sum { font-size:12.5px; letter-spacing:0; }
 html[data-ui="modern"] #header-bar h1 { font-size:12px; font-weight:600; letter-spacing:.3px; text-transform:none; }
 html[data-ui="modern"] #version-badge { font-size:11px; letter-spacing:.5px; }
 html[data-ui="modern"] #conn-txt { font-size:10px; letter-spacing:1.5px; }
-html[data-ui="modern"] #layout-btn, html[data-ui="modern"] #donate-btn, html[data-ui="modern"] #review-btn { font-size:11.5px !important; letter-spacing:.2px !important; }
+html[data-ui="modern"] #layout-btn, html[data-ui="modern"] #quit-btn, html[data-ui="modern"] #donate-btn, html[data-ui="modern"] #review-btn { font-size:11.5px !important; letter-spacing:.2px !important; }
 /* petits textes écrits directement dans les cartes et les fenêtres (7 à 11 px) : agrandis */
 html[data-ui="modern"] :is([data-card], .modal-box) :is([style*="font-size:7px"], [style*="font-size:8px"], [style*="font-size:9px"]) { font-size:11.5px !important; letter-spacing:.3px !important; }
 html[data-ui="modern"] :is([data-card], .modal-box) [style*="font-size:10px"] { font-size:12px !important; letter-spacing:.2px !important; }
@@ -1016,7 +1031,11 @@ html[data-ui="modern"] :is([data-card], .modal-box) [style*="font-size:11px"] { 
       <button id="review-btn" onclick="openReviewModal()" style="display:none;font-size:10px;font-weight:700;letter-spacing:1px;text-decoration:none;color:#fbbf24;background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.3);border-radius:var(--radius-xs);padding:2px 9px;transition:background var(--dur) var(--ease), border-color var(--dur) var(--ease), transform var(--dur) var(--ease);white-space:nowrap;cursor:pointer;font-family:inherit;" onmouseover="this.style.background='rgba(251,191,36,.2)';this.style.borderColor='rgba(251,191,36,.55)';this.style.transform='translateY(-1px)'" onmouseout="this.style.background='rgba(251,191,36,.1)';this.style.borderColor='rgba(251,191,36,.3)';this.style.transform=''">⭐ Laisser un avis</button>
       <a id="donate-btn" href="https://paypal.me/xxmehdyxx" target="_blank" rel="noopener">💙 Faire un don</a>
     </div>
-    <span id="hdr-fb"></span>
+    <div id="hdr-right">
+      <span id="hdr-fb"></span>
+      <!-- quitter vraiment l'app (application uniquement : la croix de la fenêtre la garde dans la zone de notification) -->
+      <button id="quit-btn" type="button" onclick="quitApp()" title="Fermer complètement l'application" style="display:none"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v8"/><path d="M6.4 6.6a8 8 0 1 0 11.2 0"/></svg>Quitter</button>
+    </div>
   </div>
 </div>
 
@@ -1848,6 +1867,19 @@ html[data-ui="modern"] :is([data-card], .modal-box) [style*="font-size:11px"] { 
         <div style="display:flex;gap:8px;margin-top:14px;">
           <button class="btn btn-gray" style="flex:1;" onclick="closeLinkModal()">Annuler</button>
           <button class="btn" style="flex:1;background:var(--blue);" onclick="confirmLinkModal()">Enregistrer</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Confirmation dans le thème de l'app (Quitter, Se déconnecter…) à la place de la boîte native de Windows : appConfirm() -->
+    <div id="app-confirm-overlay" class="modal-overlay" onclick="if(event.target===this)closeAppConfirm(false)">
+      <div class="modal-box ac-box" role="alertdialog" aria-modal="true" aria-labelledby="ac-title">
+        <div class="ac-icon" id="ac-icon"></div>
+        <div class="ac-title" id="ac-title"></div>
+        <div class="ac-text" id="ac-text"></div>
+        <div class="ac-actions">
+          <button class="btn btn-gray" type="button" onclick="closeAppConfirm(false)">Annuler</button>
+          <button class="btn btn-danger" type="button" id="ac-ok" onclick="closeAppConfirm(true)"><span id="ac-ok-icon"></span><span id="ac-ok-label"></span></button>
         </div>
       </div>
     </div>
@@ -4000,9 +4032,47 @@ document.addEventListener('DOMContentLoaded', () => {
   } catch {}
 })();
 
-function doLogout() {
-  if (!confirm('Se déconnecter ?')) return;
+/* Fenêtre de confirmation dans le thème de l'app (au lieu de la boîte native de Windows) :
+   appConfirm({ title, text, ok, icon }) → Promise<boolean>. Entrée = valider (bouton focalisé), Échap / clic dehors = annuler.
+   Les textes passent par le traducteur de la page (clés de en.json). */
+const AC_ICONS = {
+  power : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v8"/><path d="M6.4 6.6a8 8 0 1 0 11.2 0"/></svg>',
+  logout: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>',
+};
+let _acResolve = null;
+function appConfirm({ title, text = '', ok = 'OK', icon = 'power' }) {
+  if (_acResolve) closeAppConfirm(false);
+  document.getElementById('ac-icon').innerHTML = AC_ICONS[icon] || '';
+  document.getElementById('ac-ok-icon').innerHTML = AC_ICONS[icon] || '';
+  document.getElementById('ac-title').textContent = title;
+  const t = document.getElementById('ac-text');
+  t.textContent = text;
+  t.style.display = text ? '' : 'none';
+  document.getElementById('ac-ok-label').textContent = ok;
+  document.getElementById('app-confirm-overlay').style.display = 'flex';
+  setTimeout(() => document.getElementById('ac-ok').focus(), 30);
+  return new Promise(res => { _acResolve = res; });
+}
+function closeAppConfirm(value) {
+  document.getElementById('app-confirm-overlay').style.display = 'none';
+  const res = _acResolve;
+  _acResolve = null;
+  if (res) res(value);
+}
+document.addEventListener('keydown', e => {
+  if (_acResolve && e.key === 'Escape') { e.preventDefault(); closeAppConfirm(false); }
+});
+
+async function doLogout() {
+  if (!await appConfirm({ title: 'Se déconnecter ?', text: 'Tu reviendras à l\'écran de connexion.', ok: 'Se déconnecter', icon: 'logout' })) return;
   if (window.electronAPI) window.electronAPI.logout();
+}
+
+/* Quitter : ferme complètement l'app (serveur local compris), visible seulement dans l'application */
+if (window.electronAPI && window.electronAPI.quitApp) document.getElementById('quit-btn').style.display = '';
+async function quitApp() {
+  if (!await appConfirm({ title: 'Quitter RL Overlay ?', text: 'L\'overlay ne s\'affichera plus dans OBS tant que l\'application sera fermée.', ok: 'Quitter', icon: 'power' })) return;
+  window.electronAPI.quitApp();
 }
 
 /* ── Version check — compare package.json local vs GitHub ── */

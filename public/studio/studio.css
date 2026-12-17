@@ -34,8 +34,8 @@ kbd { margin-left:auto; padding-left:18px; font:10px var(--font); color:var(--di
 
 /* ── Barre du haut ── */
 #topbar { position:fixed; top:0; left:0; right:0; height:52px; display:flex; align-items:center; gap:12px; padding:0 12px; background:var(--panel); border-bottom:1px solid var(--border); z-index:50; }
-.brand { display:flex; align-items:center; gap:9px; padding-right:6px; }
-.brand img { width:28px; height:28px; object-fit:contain; }
+.brand { display:flex; align-items:center; gap:9px; padding-right:6px; flex-shrink:0; white-space:nowrap; }
+.brand img { height:30px; width:auto; max-width:110px; object-fit:contain; }
 .brand b { display:block; font-size:13px; font-weight:800; letter-spacing:.3px; }
 .brand span { display:block; font-size:10px; color:var(--muted); margin-top:-2px; }
 .tb-group { display:flex; align-items:center; gap:4px; }

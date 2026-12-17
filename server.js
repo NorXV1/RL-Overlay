@@ -608,8 +608,13 @@ async function refreshSeason() {
     settings.season = next;
     saveSettings();
     broadcast('season', { season: next });
+    if (_seasonCallback) { try { _seasonCallback(next); } catch {} }
   } catch {}
 }
+/* Electron suit la saison pour l'icône de l'app (fenêtres, barre des tâches, zone de notification) */
+let _seasonCallback = null;
+exports.getSeason = () => currentSeason;
+exports.onSeasonChange = cb => { _seasonCallback = cb; };
 refreshSeason();
 setInterval(refreshSeason, 60 * 1000);
 

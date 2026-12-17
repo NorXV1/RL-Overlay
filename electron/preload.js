@@ -10,6 +10,8 @@ if (location.protocol === 'file:') {
 contextBridge.exposeInMainWorld('electronAPI', {
   authSuccess : (data) => ipcRenderer.send('auth-success', data),
   logout      : ()     => ipcRenderer.send('auth-logout'),
+  /* quitter vraiment l'app (la croix de la fenêtre la garde dans la zone de notification) */
+  quitApp     : ()     => ipcRenderer.send('app:quit'),
   openUrl     : (url)  => ipcRenderer.send('open-url', url),
   /* acceptation des CGU (fenêtre affichée une seule fois par compte) */
   cguAccept   : ()     => ipcRenderer.invoke('cgu:accept'),

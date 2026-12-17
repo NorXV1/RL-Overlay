@@ -418,5 +418,18 @@
       "New: premium themes — some website themes are paid or reserved for supporters. Once bought (or unlocked with a donation) on the website, they are tied to your account and install from \"My themes\"",
       "Security: a paid theme installed without being registered on your account (shared code, copied or edited file) is removed from the app, with a message explaining it. Free themes are never touched"
     ]
+  },
+  "2.1.0": {
+    "date": "2026-12-17",
+    "notes": [
+      "Nouveau logo RL Overlay : icône de l'application, barre des tâches, Studio de thèmes et plugin Stream Deck",
+      "L'icône de l'application suit la saison : logo de Noël ou d'Halloween quand le thème saisonnier est actif sur le site (fenêtres, barre des tâches, zone de notification, bandeau du panneau et Studio)",
+      "Nouveau bouton « Quitter » en haut à droite du panneau : ferme complètement l'application, sans passer par la zone de notification ni le gestionnaire des tâches (la croix de la fenêtre la garde toujours en arrière-plan). Confirmation, comme pour « Se déconnecter », dans une fenêtre aux couleurs de l'app"
+    ],
+    "notes_en": [
+      "New RL Overlay logo: app icon, taskbar, Theme Studio and Stream Deck plugin",
+      "The app icon follows the season: Christmas or Halloween logo while the seasonal theme is active on the website (windows, taskbar, system tray, panel banner and Studio)",
+      "New « Quit » button at the top right of the panel: closes the app completely, no need to go through the system tray or Task Manager (the window's close button still keeps it running in the background). Confirmation, like « Log out », in a window matching the app's look"
+    ]
   }
 }

@@ -1765,5 +1765,10 @@
   "Ces thèmes sont payants et leur signature n'est pas enregistrée sur ton compte RL Overlay : ils ont été supprimés de l'app.": "Ces thèmes sont payants et leur signature n'est pas enregistrée sur ton compte RL Overlay : ils ont été supprimés de l'app.",
   "Pour les utiliser, achète-les : ils apparaîtront dans « Mes thèmes » sur le site, d'où tu pourras les installer.": "Pour les utiliser, achète-les : ils apparaîtront dans « Mes thèmes » sur le site, d'où tu pourras les installer.",
   "Thème payant : sa signature n'est pas enregistrée sur ton compte, il a été retiré": "Thème payant : sa signature n'est pas enregistrée sur ton compte, il a été retiré",
-  "OK": "OK"
+  "OK": "OK",
+  "Fermer complètement l'application": "Fermer complètement l'application",
+  "Quitter RL Overlay ?": "Quitter RL Overlay ?",
+  "L'overlay ne s'affichera plus dans OBS tant que l'application sera fermée.": "L'overlay ne s'affichera plus dans OBS tant que l'application sera fermée.",
+  "Se déconnecter": "Se déconnecter",
+  "Tu reviendras à l'écran de connexion.": "Tu reviendras à l'écran de connexion."
 }
