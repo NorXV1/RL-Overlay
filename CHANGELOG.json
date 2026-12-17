@@ -431,5 +431,16 @@
       "The app icon follows the season: Christmas or Halloween logo while the seasonal theme is active on the website (windows, taskbar, system tray, panel banner and Studio)",
       "New « Quit » button at the top right of the panel: closes the app completely, no need to go through the system tray or Task Manager (the window's close button still keeps it running in the background). Confirmation, like « Log out », in a window matching the app's look"
     ]
+  },
+  "2.1.1": {
+    "date": "2026-12-17",
+    "notes": [
+      "Les raccourcis de RL Overlay (Bureau, menu Démarrer, barre des tâches) prennent le nouveau logo, et celui de la saison en cours (Noël, Halloween), sans réinstaller l'application",
+      "Correctif : après la mise à jour depuis l'app, l'icône des fenêtres et le logo du Studio de thèmes restaient l'ancien ou manquaient"
+    ],
+    "notes_en": [
+      "RL Overlay shortcuts (Desktop, Start menu, taskbar) now use the new logo, and the current season's one (Christmas, Halloween), without reinstalling the app",
+      "Fix: after updating from the app, the window icon and the Theme Studio logo stayed the old one or were missing"
+    ]
   }
 }

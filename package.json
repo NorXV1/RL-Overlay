@@ -57,7 +57,7 @@
     ],
     "win": {
       "target": "nsis",
-      "icon": "public/logos/logo.png"
+      "icon": "public/brand/rl-overlay.ico"
     },
     "nsis": {
       "oneClick": true,

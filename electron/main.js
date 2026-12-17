@@ -181,18 +181,65 @@ if (!gotLock) { app.exit(0); } else {
 
   /* ── Icône de l'app : logo de la saison (Noël / Halloween, choisie sur le site) ou logo normal ──
      Fenêtres, barre des tâches et zone de notification changent d'icône dès que la saison change.
-     (L'icône du fichier .exe et de l'installateur reste le logo normal.) */
-  const APP_ICON = path.join(__dirname, '../public/logos/logo.png');
+     Les logos de l'app sont dans public/brand (public/logos = logos des équipes, jamais écrasé par la
+     mise à jour intégrée). */
+  const BRAND_DIR = path.join(__dirname, '../public/brand');
+  const APP_ICON = path.join(BRAND_DIR, 'icon.png');
+  const currentSeason = () => (srv && srv.getSeason ? srv.getSeason() : '');
   function appIconPath() {
-    const s = srv && srv.getSeason ? srv.getSeason() : '';
+    const s = currentSeason();
     const p = s ? path.join(__dirname, '../public/season/' + s + '-icon.png') : '';
     return p && fs.existsSync(p) ? p : APP_ICON;
   }
   const trayImage = () => nativeImage.createFromPath(appIconPath()).resize({ width: 16, height: 16, quality: 'best' });
+
+  /* Raccourcis Windows (Bureau, menu Démarrer, épinglés à la barre des tâches) : l'icône du .exe est figée par
+     l'installateur et la mise à jour intégrée ne remplace que les fichiers de l'app. Les raccourcis qui lancent
+     cet exe pointent donc vers l'icône .ico de l'app (normale ou de la saison), mise à jour au lancement et à
+     chaque changement de saison. App installée seulement. */
+  function updateShortcutIcons() {
+    if (process.platform !== 'win32' || !app.isPackaged) return;
+    const s = currentSeason();
+    let ico = path.join(BRAND_DIR, s ? `rl-overlay-${s}.ico` : 'rl-overlay.ico');
+    if (!fs.existsSync(ico)) ico = path.join(BRAND_DIR, 'rl-overlay.ico');
+    if (!fs.existsSync(ico)) return;
+    const same = (a, b) => !!a && !!b && path.resolve(a).toLowerCase() === path.resolve(b).toLowerCase();
+    const appData = process.env.APPDATA || '';
+    const dirs = [
+      [app.getPath('desktop'), 0],
+      [path.join(process.env.PUBLIC || 'C:\\Users\\Public', 'Desktop'), 0],
+      [path.join(appData, 'Microsoft', 'Windows', 'Start Menu', 'Programs'), 1],
+      [path.join(appData, 'Microsoft', 'Internet Explorer', 'Quick Launch', 'User Pinned', 'TaskBar'), 0],
+      [path.join(appData, 'Microsoft', 'Internet Explorer', 'Quick Launch', 'User Pinned', 'StartMenu'), 0],
+    ];
+    let changed = 0;
+    const visit = (dir, depth) => {
+      let list;
+      try { list = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+      for (const d of list) {
+        const p = path.join(dir, d.name);
+        if (d.isDirectory()) { if (depth > 0) visit(p, depth - 1); continue; }
+        if (!/\.lnk$/i.test(d.name)) continue;
+        try {
+          const l = shell.readShortcutLink(p);
+          if (!same(l.target, process.execPath) || same(l.icon, ico)) continue;
+          if (shell.writeShortcutLink(p, 'update', { icon: ico, iconIndex: 0 })) changed++;
+        } catch {}
+      }
+    };
+    for (const [dir, depth] of dirs) visit(dir, depth);
+    if (changed) {
+      console.log(`[Icône] ${changed} raccourci(s) → ${path.basename(ico)}`);
+      // Explorateur : relit les icônes tout de suite (sinon au prochain redémarrage de session)
+      try { require('child_process').spawn('ie4uinit.exe', ['-show'], { detached: true, stdio: 'ignore', windowsHide: true }).unref(); } catch {}
+    }
+  }
+
   if (srv && srv.onSeasonChange) srv.onSeasonChange(() => {
     const p = appIconPath();
     for (const w of BrowserWindow.getAllWindows()) { try { if (!w.isDestroyed()) w.setIcon(p); } catch {} }
     if (tray) { try { tray.setImage(trayImage()); } catch {} }
+    updateShortcutIcons();
   });
 
   /* ── Langue de l'interface (FR / EN) ──
@@ -590,6 +637,7 @@ if (!gotLock) { app.exit(0); } else {
   app.whenReady().then(async () => {
     if (srv && srv.setDefaultLocale) srv.setDefaultLocale(app.getLocale());   // langue de Windows, tant que rien n'est choisi
     registerStudioFileAssociation();   // double-clic sur un .rlstudio → RL Overlay (en arrière-plan)
+    setTimeout(() => { try { updateShortcutIcons(); } catch (e) { console.warn('[Icône]', e.message); } }, 2500);   // raccourcis Windows → logo actuel
     // Demande le dossier RL si pas encore configuré, puis vérifie PacketSendRate
     const rlPath = await ensureRLPath();
     if (checkAndFixStatsApi(rlPath)) {
