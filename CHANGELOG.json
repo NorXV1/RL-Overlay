@@ -442,5 +442,14 @@
       "RL Overlay shortcuts (Desktop, Start menu, taskbar) now use the new logo, and the current season's one (Christmas, Halloween), without reinstalling the app",
       "Fix: after updating from the app, the window icon and the Theme Studio logo stayed the old one or were missing"
     ]
+  },
+  "2.1.2": {
+    "date": "2026-12-18",
+    "notes": [
+      "Correctif : chez certains, la mise à jour depuis l'app échouait avec « spawnSync powershell ENOENT » (PowerShell introuvable sur le PC) ; l'app décompresse maintenant la mise à jour elle-même"
+    ],
+    "notes_en": [
+      "Fix: for some users, updating from the app failed with « spawnSync powershell ENOENT » (PowerShell not found on the PC); the app now unpacks the update itself"
+    ]
   }
 }

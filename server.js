@@ -2590,10 +2590,39 @@ exports.setDefaultLocale = (loc) => { if (loc) detectedLang = langOfLocale(loc);
 let _restartCallback = null;
 exports.onRestartRequest = (cb) => { _restartCallback = cb; };
 
+/* Extrait un ZIP (fichier sur le disque) dans un dossier, entrée par entrée, sans outil externe :
+   PowerShell (Expand-Archive) n'est pas toujours trouvable (PATH de Windows abîmé → « spawnSync powershell ENOENT »). */
+function extractZipFile(zipPath, destDir) {
+  return new Promise((resolve, reject) => {
+    yauzl.open(zipPath, { lazyEntries: true }, (err, zipfile) => {
+      if (err) return reject(new Error('Archive de mise à jour illisible'));
+      const root = path.resolve(destDir);
+      const fail = e => { try { zipfile.close(); } catch {} reject(e); };
+      zipfile.on('error', fail);
+      zipfile.on('end', resolve);
+      zipfile.on('entry', entry => {
+        const name = entry.fileName.replace(/\\/g, '/');
+        const dst = path.resolve(root, name);
+        if (!dst.startsWith(root + path.sep)) { zipfile.readEntry(); return; }   // chemin hors du dossier : ignoré
+        if (name.endsWith('/')) { fs.mkdirSync(dst, { recursive: true }); zipfile.readEntry(); return; }
+        zipfile.openReadStream(entry, (e, rs) => {
+          if (e) return fail(e);
+          fs.mkdirSync(path.dirname(dst), { recursive: true });
+          const ws = fs.createWriteStream(dst);
+          rs.on('error', fail);
+          ws.on('error', fail);
+          ws.on('finish', () => zipfile.readEntry());
+          rs.pipe(ws);
+        });
+      });
+      zipfile.readEntry();
+    });
+  });
+}
+
 app.post('/api/update', async (req, res) => {
   const https  = require('https');
   const os     = require('os');
-  const { execFileSync } = require('child_process');
 
   const ZIP_URL    = 'https://codeload.github.com/NorXV1/RL-Overlay/zip/refs/heads/main';
   const tmpZip     = path.join(os.tmpdir(), 'rl-overlay-update.zip');
@@ -2627,8 +2656,10 @@ app.post('/api/update', async (req, res) => {
     await new Promise((resolve, reject) => {
       function get(url) {
         https.get(url, r => {
-          if (r.statusCode === 301 || r.statusCode === 302) return get(r.headers.location);
+          if (r.statusCode === 301 || r.statusCode === 302) { r.resume(); return get(r.headers.location); }
+          if (r.statusCode !== 200) { r.resume(); return reject(new Error(`Téléchargement impossible (HTTP ${r.statusCode})`)); }
           const file = fs.createWriteStream(tmpZip);
+          file.on('error', reject);
           r.pipe(file);
           file.on('finish', resolve);
           r.on('error', reject);
@@ -2637,11 +2668,10 @@ app.post('/api/update', async (req, res) => {
       get(ZIP_URL);
     });
 
-    // 2. Extraire avec PowerShell
+    // 2. Extraire (yauzl, sans PowerShell)
     fs.rmSync(tmpDir, { recursive: true, force: true });
-    execFileSync('powershell', ['-NoProfile', '-Command',
-      `Expand-Archive -LiteralPath '${tmpZip}' -DestinationPath '${tmpDir}' -Force`
-    ]);
+    await extractZipFile(tmpZip, tmpDir);
+    if (!fs.existsSync(path.join(tmpDir, REPO_SUB, 'package.json'))) throw new Error('Archive de mise à jour incomplète');
 
     // 3. Copier les fichiers (sans écraser les données utilisateur)
     copyDir(path.join(tmpDir, REPO_SUB), __dirname);
